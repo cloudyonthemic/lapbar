@@ -36,7 +36,7 @@ fn main() {
     quit_on_signals(signals, hub.clone());
     let guard = guard::start(hub.clone());
     if let Err(error) = gateway::start(hub.clone()) {
-        hub.state().trouble = Some(format!("Agents can't connect to the gateway: {error}"));
+        hub.state().trouble = Some(format!("Agents can’t connect to the gateway: {error}"));
     }
     ui::run(hub, changes, guard);
 }
