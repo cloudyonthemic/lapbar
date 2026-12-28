@@ -281,7 +281,7 @@ impl Hub {
         self.answer_by_itself(id);
     }
 
-    /// Follows a list of answers in `SEATBELT_TEST_ANSWERS`, such as "yes,no,wait".
+    /// Follows a list of answers in `SEATBELT_TEST_ANSWERS`, such as "yes,no,stop,wait".
     #[cfg(feature = "self-answering")]
     fn answer_by_itself(self: &Arc<Self>, id: u64) {
         static TAKEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -290,11 +290,16 @@ impl Hub {
         let answer = match answers.split(',').nth(taken) {
             Some("yes") => Answer::Yes,
             Some("no") => Answer::No,
+            Some("stop") => Answer::Stopped,
             _ => return,
         };
         let hub = self.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(700));
+            if answer == Answer::Stopped {
+                hub.stop();
+                hub.finish_stopping();
+            }
             hub.answer(id, answer);
         });
     }

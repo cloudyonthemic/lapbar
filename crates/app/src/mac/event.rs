@@ -49,6 +49,11 @@ pub fn is_stop_shortcut(event: &CGEvent) -> bool {
 /// Whether what the app is handling right now is a real click, rather than one that a program
 /// simulated, or an accessibility action, which comes with no event at all.
 pub fn is_real_click() -> bool {
+    // Shows the test that a click would have counted if it weren't for the check.
+    #[cfg(feature = "self-answering")]
+    if std::env::var_os("SEATBELT_TEST_ANY_CLICK").is_some() {
+        return true;
+    }
     let Some(mtm) = MainThreadMarker::new() else { return false };
     let Some(event) = NSApplication::sharedApplication(mtm).currentEvent() else { return false };
     if event.r#type() != NSEventType::LeftMouseUp {
@@ -152,15 +157,19 @@ impl Event {
         format!("pressed {marks}{name}")
     }
 
-    /// Sends it on. It carries this app's process ID from here, which is how the taps know to leave
-    /// it alone.
-    pub fn send(&self, place: Place) {
-        // A copy of a caught event keeps its sender, even when someone else posts it. A new source
-        // changes that. Some agents know their own events by the source's number, so that stays.
+    /// Makes this app the sender. A copy of a caught event keeps its sender, even when someone else
+    /// posts it. Some agents know their own events by the source's number, so that stays.
+    fn take_over(&self) {
         let mark = self.field(CGEventField::EventSourceUserData);
         let source = CGEventSource::new(CGEventSourceStateID::CombinedSessionState);
         CGEvent::set_source(Some(&self.0), source.as_deref());
         CGEvent::set_integer_value_field(Some(&self.0), CGEventField::EventSourceUserData, mark);
+    }
+
+    /// Sends it on. It carries this app's process ID from here, which is how the taps know to leave
+    /// it alone.
+    pub fn send(&self, place: Place) {
+        self.take_over();
         if sender(&self.0) != std::process::id() as i32 {
             // The taps would take it for the agent's again, and again.
             return;
@@ -173,5 +182,44 @@ impl Event {
             Place::Session => CGEvent::post(CGEventTapLocation::SessionEventTap, Some(&self.0)),
             Place::Process => CGEvent::post_to_pid(self.goes_to(), Some(&self.0)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Made in memory only. Nothing is posted.
+    fn key(code: u16, flags: CGEventFlags) -> Event {
+        let event = CGEvent::new_keyboard_event(None, code, true).unwrap();
+        CGEvent::set_flags(Some(&event), flags);
+        Event(event)
+    }
+
+    #[test]
+    fn stop_shortcut() {
+        let all =
+            CGEventFlags::MaskControl | CGEventFlags::MaskAlternate | CGEventFlags::MaskCommand;
+        assert!(is_stop_shortcut(&key(47, all).0));
+        assert!(!is_stop_shortcut(&key(47, CGEventFlags::MaskCommand).0));
+        assert!(!is_stop_shortcut(&key(46, all).0));
+    }
+
+    #[test]
+    fn never_names_what_was_typed() {
+        assert_eq!(key(0, CGEventFlags::empty()).key_name(), "typed");
+        assert_eq!(key(0, CGEventFlags::MaskShift).key_name(), "typed");
+        assert_eq!(key(51, CGEventFlags::MaskCommand).key_name(), "pressed ⌘Delete");
+        assert_eq!(key(36, CGEventFlags::empty()).key_name(), "pressed Return");
+    }
+
+    #[test]
+    fn a_replayed_event_is_this_app_s_own() {
+        let event = key(0, CGEventFlags::empty());
+        let own = std::process::id() as i64;
+        CGEvent::set_integer_value_field(Some(&event.0), CGEventField::EventSourceUserData, 1234);
+        event.take_over();
+        assert_eq!(event.field(CGEventField::EventSourceUnixProcessID), own);
+        assert_eq!(event.field(CGEventField::EventSourceUserData), 1234);
     }
 }

@@ -17,14 +17,35 @@ use crate::hub::{Answer, PATIENCE, Question};
 use crate::mac::event::is_real_click;
 
 const WIDTH: f32 = 400.0;
-const HEIGHT: f32 = 236.0;
 const EDGE: f32 = 14.0;
+
+/// About how many lines a text takes in the panel, up to what is shown of it.
+fn lines(text: &str, in_a_line: usize) -> f32 {
+    text.chars().count().div_ceil(in_a_line).clamp(1, 2) as f32
+}
+
+/// Room for what is asked, and no more. A little too much is better than a button cut off.
+fn height(cx: &App) -> f32 {
+    let hub = hub(cx);
+    let state = hub.state();
+    let Some(question) = state.questions.first() else { return 164.0 };
+    let more = if state.questions.len() > 1 { 26.0 } else { 0.0 };
+    let title = lines(&title(question), 38) * 24.0;
+    let reason = lines(&question.reason.sentence(), 54) * 18.0;
+    // The margins, the agent's name, the buttons, and the gaps.
+    title + reason + more + 34.0 + 18.0 + 12.0 + 30.0 + 30.0
+}
+
+fn title(question: &Question) -> String {
+    format!("Wants to {} in {}", question.wants, question.app.name)
+}
 
 #[derive(Default)]
 pub struct Panels {
     open: Option<WindowHandle<Panel>>,
     is_opening: bool,
     is_left: bool,
+    height: f32,
     /// The person has seen that everything is stopped.
     is_read: bool,
 }
@@ -55,14 +76,19 @@ pub fn refresh(cx: &mut App) {
     let screen = cx.primary_display().map(|screen| screen.bounds()).unwrap_or_default();
     let at = hub(cx).state().questions.first().and_then(|question| question.at);
     let covers = at.is_some_and(|(x, y)| {
-        x as f32 > f32::from(screen.right()) - WIDTH - EDGE * 2.0 && (y as f32) < HEIGHT + 80.0
+        x as f32 > f32::from(screen.right()) - WIDTH - EDGE * 2.0 && (y as f32) < height(cx) + 80.0
     });
+    let tall = height(cx);
     let panels = cx.global_mut::<Panels>();
     if panels.is_opening {
         return;
     }
     if let Some(open) = panels.open {
         if is_needed && panels.is_left == covers {
+            if panels.height != tall {
+                panels.height = tall;
+                _ = open.update(cx, |_, window, _| window.resize(size(px(WIDTH), px(tall))));
+            }
             return;
         }
         panels.open = None;
@@ -74,11 +100,12 @@ pub fn refresh(cx: &mut App) {
     let panels = cx.global_mut::<Panels>();
     panels.is_left = covers;
     panels.is_opening = true;
+    panels.height = tall;
     let x = if covers { px(EDGE) } else { screen.right() - px(WIDTH + EDGE) };
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
             point(x, px(38.0)),
-            size(px(WIDTH), px(HEIGHT)),
+            size(px(WIDTH), px(tall)),
         ))),
         titlebar: None,
         focus: false,
@@ -132,7 +159,7 @@ pub fn card(question: &Question, look: Look, place: &'static str) -> Div {
                 .line_height(px(24.0))
                 .font_weight(FontWeight::SEMIBOLD)
                 .line_clamp(2)
-                .child(format!("Wants to {} in {}", question.wants, question.app.name)),
+                .child(title(question)),
         )
         .child(
             div()

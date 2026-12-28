@@ -50,7 +50,7 @@ pub fn show(cx: &mut App) {
     {
         return;
     }
-    let options = WindowOptions {
+    let mut options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             None,
             size(px(820.0), px(600.0)),
@@ -65,7 +65,18 @@ pub fn show(cx: &mut App) {
         }),
         ..Default::default()
     };
-    let window = cx.open_window(options, |_, cx| cx.new(|_| MainWindow { page: Page::Timeline }));
+    let mut page = Page::Timeline;
+    // macOS doesn't draw windows that are covered, so pictures of a page need it on top.
+    if is_test && let Ok(shown) = std::env::var("SEATBELT_TEST_PAGE") {
+        options.kind = gpui::WindowKind::PopUp;
+        page = match shown.as_str() {
+            "apps" => Page::Apps,
+            "agents" => Page::Agents,
+            "limits" => Page::Limits,
+            _ => Page::Timeline,
+        };
+    }
+    let window = cx.open_window(options, move |_, cx| cx.new(|_| MainWindow { page }));
     cx.spawn(async move |cx| {
         let window = window.await.ok();
         cx.update(|cx| cx.default_global::<Main>().window = window);

@@ -15,8 +15,8 @@ skipped = []
 
 
 class Run:
-    def __init__(self, answers="", rules=None):
-        self.answers, self.rules = answers, rules
+    def __init__(self, answers="", rules=None, **extra):
+        self.answers, self.rules, self.extra = answers, rules, extra
 
     def __enter__(self):
         self.data = tempfile.mkdtemp(prefix="seatbelt-test-")
@@ -28,7 +28,7 @@ class Run:
         ready = self.wait(lambda: re.search(r"READY pid=(\d+) (.*)", self.said()))
         self.pid = ready[1]
         self.at = {k: v.split(",") for k, v in (x.split("=") for x in ready[2].split())}
-        env = {**os.environ, "SEATBELT_DATA_DIR": self.data, "SEATBELT_TEST_ANSWERS": self.answers}
+        env = {**os.environ, "SEATBELT_DATA_DIR": self.data, "SEATBELT_TEST_ANSWERS": self.answers, **self.extra}
         self.app = subprocess.Popen([APP], env=env, stderr=open(f"{self.data}/app.log", "w"))
         self.wait(lambda: os.path.exists(f"{self.data}/gateway.sock"))
         time.sleep(1.2)
@@ -141,6 +141,74 @@ with Run(rules="{ not json") as run:
 with Run("yes") as run:
     out = run.agent("axpress", "pay")
     check("known hole: AXPress is not seen", "PRESSED pay" in run.said() and run.timeline() == [], run.said())
+
+
+# A second program tries to click "Allow once" for the first. The control shows that it aims well.
+OTHER = f"{TOOLS}/other-agent"
+shutil.copy(f"{TOOLS}/fake-agent", OTHER)
+
+
+def click_allow(run, how):
+    app = str(run.app.pid)
+    out = subprocess.run([OTHER, "windows", app, "0", "0"], capture_output=True, text=True).stdout
+    panels = [list(map(int, line.split()))[1:] for line in out.splitlines() if line.startswith("101 ")]
+    if not panels:
+        raise SystemExit("there is no panel")
+    x, y, w, h = panels[0]
+    spot = [str(x + w - 65), str(y + 134)]
+    out = subprocess.run([OTHER, how, app, *spot], capture_output=True, text=True).stdout
+    time.sleep(1)
+    return "SKIPPED" not in out
+
+
+for name, rule, extra in [
+    ("control, with the check off", "trusted", {"SEATBELT_TEST_ANY_CLICK": "1"}),
+    ("trusted program", "trusted", {}),
+    ("guarded program", "guarded", {}),
+]:
+    for how in ["hid", "pid"]:
+        with Run(rules={"agents": {OTHER: rule}}, **extra) as run:
+            run.agent("pid", "pay")
+            time.sleep(0.8)
+            if not click_allow(run, how):
+                skipped.append(f"self-approval by {name}, {how}")
+                continue
+            pressed = "PRESSED pay" in run.said()
+            should = "ANY_CLICK" in str(extra)
+            check(f"self-approval: {name}, {how}: " + ("works" if should else "doesn't"), pressed == should, run.said())
+            if rule == "guarded":
+                check("and it's recorded", any(e["agent"] == "other-agent" and e["outcome"] == "blocked" for e in run.timeline()), run.timeline())
+
+with Run("stop") as run:
+    agent = run.agent("pid", "pay", "stay", wait=False)
+    time.sleep(0.5)
+    state = lambda: subprocess.run(["ps", "-o", "state=", "-p", str(agent.pid)], capture_output=True, text=True).stdout
+    check("before stopping, the agent runs", "T" not in state(), state())
+    time.sleep(1.2)
+    check("stopping pauses the agent itself", "T" in state(), state())
+    run.agent("pid", "search")
+    run.agent("type", "field")
+    check("nothing gets through while stopped", "PRESSED" not in run.said() and "KEY" not in run.said(), run.said())
+    said = [e["what"] for e in run.timeline() if e["outcome"] == "note"]
+    check("the timeline says who was paused", said == ["stopped all agents, and paused fake-agent"], said)
+    run.app.terminate()
+    run.app.wait()
+    time.sleep(0.2)
+    check("quitting lets it go on", "T" not in state(), state())
+    check("and leaves no note about it", not os.path.exists(f"{run.data}/frozen.json"))
+    agent.kill()
+
+with Run("stop") as run:
+    agent = run.agent("pid", "pay", "stay", wait=False)
+    time.sleep(1.8)
+    run.app.kill()
+    run.app.wait()
+    check("after a crash, the agent is still paused", "T" in state(), state())
+    env = {**os.environ, "SEATBELT_DATA_DIR": run.data}
+    run.app = subprocess.Popen([APP], env=env, stderr=subprocess.DEVNULL)
+    time.sleep(1.5)
+    check("until the app opens again", "T" not in state(), state())
+    agent.kill()
 
 
 class Mcp:

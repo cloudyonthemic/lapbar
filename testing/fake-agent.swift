@@ -1,6 +1,6 @@
 import Cocoa
 // Clicks and types like computer-use agents do, but only into the test shop.
-//   fake-agent <hid|pid|skylight|axpress|key|type> <pid of the target> <x> <y> [key code]
+//   fake-agent <hid|pid|skylight|axpress|key|type|windows> <pid of the target> <x> <y> [key code]
 // `hid` moves the real pointer. It waits until nobody is using the Mac, and does nothing if another
 // window is on top at that point.
 setbuf(stdout, nil)
@@ -46,6 +46,11 @@ func click(_ post: (CGEvent) -> Void) {
     }
 }
 switch how {
+case "windows":
+    for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]] where w[kCGWindowOwnerPID as String] as! pid_t == pid {
+        let r = CGRect(dictionaryRepresentation: w[kCGWindowBounds as String] as! CFDictionary)!
+        print(w[kCGWindowLayer as String]!, Int(r.minX), Int(r.minY), Int(r.width), Int(r.height)) }
+    exit(0)
 case "hid":
     var tries = 0
     while idle() < 2 { usleep(100_000); tries += 1; if tries > 900 { print("SKIPPED someone is using this Mac"); exit(3) } }
