@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lapbar: your AI agent’s risky clicks wait for you</title>
+<meta name="description" content="Lapbar holds an AI agent’s click on Pay, Send or Delete on your Mac until you allow or refuse it. Free and open source.">
+<meta name="theme-color" content="#17191c">
+<link rel="canonical" href="https://cloudyonthemic.github.io/lapbar/">
+<link rel="icon" href="media/favicon.png"><link rel="apple-touch-icon" href="media/touch.png">
+<meta property="og:title" content="Lapbar"><meta property="og:description" content="Your AI agent’s risky clicks wait for you. For Mac, free and open source.">
+<meta property="og:image" content="https://cloudyonthemic.github.io/lapbar/media/card.png"><meta property="og:url" content="https://cloudyonthemic.github.io/lapbar/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<script src="main.js" defer></script>
+</head>
+<body class="home">
+<a class="skip" href="#main">Skip to the page</a>
+{{header}}
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="say">
+      <h1>Your agent’s risky clicks wait for you.</h1>
+      <p class="lead">Lapbar holds an AI agent’s click on Pay, Send or Delete on your Mac until you allow or refuse it.</p>
+      <p class="get"><a class="button" href="{{download}}">Download for Mac</a> <a class="quiet" href="{{repo}}">View the code</a></p>
+      <p class="fine">Free and open source. Version {{version}}, an early one. For Apple silicon Macs with macOS 14 or later.</p>
+    </div>
+    <div class="ride" data-state="held">
+      <div class="shop" aria-hidden="true">
+        <p class="shop-name">Corner Shop</p>
+        <p class="line"><span>Notebooks, pack of three</span><span>$49.00</span></p>
+        <p class="pay">Pay $49.00</p>
+        <svg class="pointer" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#17191c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="bar">
+        <div class="pad" role="group" aria-label="Try it">
+          <div aria-live="polite"><p class="who">An agent</p><p class="ask">Wants to click “Pay $49.00”</p></div>
+          <p class="answers"><button type="button" class="no">Refuse</button><button type="button" class="yes">Allow once</button><button type="button" class="again" hidden>Try again</button></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap does">
+  <h2>It asks, you answer, it writes it down</h2>
+  <img src="images/timeline.webp" {{size}} loading="lazy" alt="Lapbar’s timeline of what demo-agent did: a payment that was blocked, one that was allowed, a deletion that was refused, and typing and searches that were let through.">
+  <dl class="facts">
+    <div><dt>Any agent</dt><dd>It catches simulated clicks and keys from every program, so agents need no plug-in.</dd></div>
+    <div><dt>Asks when unsure</dt><dd>A button it can’t read is held too. If the price changes while you think, your yes no longer counts.</dd></div>
+    <div><dt>Your rules</dt><dd>Make an app off limits, always ask, ask if risky, or never ask.</dd></div>
+    <div><dt>One key stops all</dt><dd>Press ⌃⌥⌘. and nothing more gets through. Agents that were clicking are paused.</dd></div>
+    <div><dt>Only you say yes</dt><dd>A simulated click on “Allow once” doesn’t count.</dd></div>
+    <div><dt>Stays on your Mac</dt><dd>No account, no network, no tracking. The timeline never has the text that was typed.</dd></div>
+  </dl>
+</section>
+
+<section class="cant">
+  <div class="wrap">
+    <h2>What it can’t stop</h2>
+    <div>
+      <p class="big">Many agents can press a button without clicking it, if they have Accessibility permission. Lapbar can’t see that.</p>
+      <p>It can’t hold terminal commands, scripts or network requests either, or a program that forges real mouse clicks. And it judges by the words on a button, so one that only says “Go” gets through.</p>
+      <p>For the first there is a way round: take the permission away from the agent, and <a href="docs/connect/">let it press buttons through Lapbar</a>.</p>
+      <p><a href="docs/limits/">The whole list, with what we tested</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap install" id="install">
+  <h2>Install it</h2>
+  <ol>
+    <li><b>Drag it to Applications.</b> <a href="{{download}}">Download Lapbar</a> and open the file first.</li>
+    <li><b>Open it, and click Done.</b> macOS says it can’t check the app. We don’t pay for an Apple Developer ID, so that’s expected.</li>
+    <li><b>Click Open Anyway</b> in System Settings, under Privacy &amp; Security.</li>
+    <li><b>Switch on Lapbar</b> under Accessibility. The app takes you there.</li>
+  </ol>
+  <p class="after">More in <a href="docs/install/">the steps in full</a>, or <a href="docs/build/">build it yourself</a>. This version is new: it has been tested with a made-up agent and a made-up shop, on macOS 27. <a href="{{repo}}/issues">Tell us</a> how it does with a real one.</p>
+</section>
+</main>
+{{footer}}
+</body>
+</html>

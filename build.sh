@@ -33,9 +33,9 @@ export MACOSX_DEPLOYMENT_TARGET=14.0
 export RUSTFLAGS="--remap-path-prefix=$PWD=lapbar --remap-path-prefix=$HOME=home"
 cargo build -p lapbar --profile $profile
 
-app=build/Lapbar.app
+app=${OUT:-build}/Lapbar.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "target/$profile/lapbar" "$app/Contents/MacOS/lapbar"
+cp "${CARGO_TARGET_DIR:-target}/$profile/lapbar" "$app/Contents/MacOS/lapbar"
 strip -x "$app/Contents/MacOS/lapbar" 2>/dev/null
 cp assets/AppIcon.icns LICENSE "$app/Contents/Resources/"
 cp assets/Info.plist "$app/Contents/Info.plist"

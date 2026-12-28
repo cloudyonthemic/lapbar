@@ -1,0 +1,29 @@
+name: Something doesn't work
+description: Tell us what broke, or what got through
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Found a way for an agent to get past Lapbar that isn't in [What it can't stop](https://github.com/cloudyonthemic/lapbar/blob/main/docs/limits.md)? Please [report it privately](https://github.com/cloudyonthemic/lapbar/security/advisories/new)."
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What the agent did, what you expected, and what Lapbar did instead. If a button got through, say what is written on it. Leave out anything private.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Which agent, and which app was it in?
+      placeholder: Claude Code, in Safari
+  - type: input
+    attributes:
+      label: Lapbar version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Your Mac and macOS version
+      placeholder: MacBook Air M2, macOS 26.1
+    validations:
+      required: true

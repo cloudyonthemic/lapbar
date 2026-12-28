@@ -505,8 +505,7 @@ fn limits(look: Look) -> AnyElement {
         .child(point(
             "Buttons pressed through Accessibility",
             "An agent with Accessibility permission can press a button or fill in a field without \
-             any click. Many do that first and only click when it fails. macOS gives no way to see \
-             it. Take that permission away from the agent and connect it to the gateway instead \
+             any click. Many can, and this app doesn’t see it. Take that permission away from the agent and connect it to the gateway instead \
              (under Agents).",
         ))
         .child(point(

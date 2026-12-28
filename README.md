@@ -1,71 +1,65 @@
+<img src="docs/images/icon.png" width="92" alt="A white lap bar with a red pad, on a dark tile">
+
 # Lapbar
 
-Holds an AI agent’s risky clicks on your Mac until you say yes.
+**Your AI agent’s risky clicks wait for you.** When an agent on your Mac is about to click Pay, Send or Delete, Lapbar holds the click until you allow or refuse it. Free and open source, and everything stays on your Mac.
 
-Agents that use your computer see the screen and click for you. Lapbar sits in between, whichever
-agent it is:
+<img src="docs/images/question.png" width="400" alt="The question: demo-agent wants to click “Pay $49.00” in Corner Shop. It says “pay”, so it could spend money. Refuse, or allow once.">
 
-- **Asks first.** A click on “Pay $49.00”, “Send” or “Delete” waits until you allow or refuse it. So
-  does a click on something it can’t read.
-- **Your apps, your rules.** Each app can be off limits, always ask, ask if risky, or never ask.
-- **A timeline** of what agents clicked and typed, what was held, and what you said. It has no typed text.
-- **One key stops everything:** ⌃⌥⌘. (Control, Option, Command, full stop).
+[Website](https://cloudyonthemic.github.io/lapbar/) · [Install](#install) · [What it can’t stop](#what-it-cant-stop) · [Docs](docs/README.md) · [Contribute](CONTRIBUTING.md)
 
-It runs on your Mac only: no account, no network, no telemetry.
+## What it does
 
-> **It can’t catch everything.** Agents that have Accessibility permission can press buttons without
-> clicking, and Lapbar can’t hold that from outside. Read [what it can’t stop](docs/limits.md)
-> before you rely on it.
+- **Asks first.** Paying, sending, deleting and giving access wait for you. So does a click on something it can’t read.
+- **Works with any agent.** It catches simulated clicks and keys from every program, so agents need no plug-in.
+- **Follows your rules.** Each app can be off limits, always ask, ask if risky, or never ask.
+- **Notices changes.** If the button says something else by the time you answer, the click isn’t made.
+- **Keeps a timeline** of what agents did and what you answered, without the text they typed.
+- **Stops everything with one key.** Press `⌃⌥⌘.` and nothing more gets through. Agents that were clicking are paused.
+- **Listens only to you.** A simulated click on “Allow once” doesn’t count.
+
+<img src="docs/images/timeline.png" width="820" alt="Lapbar’s timeline of what demo-agent did: a payment that was blocked, one that was allowed, a deletion that was refused, and typing and searches that were let through.">
+
+## What it can’t stop
+
+Lapbar is for agents that make mistakes. It isn’t a wall.
+
+- **Buttons pressed through Accessibility.** An agent with that permission can press a button without clicking it, and many can. Lapbar doesn’t see that. The way round is to take the permission away and let the agent [press buttons through Lapbar](docs/connect.md).
+- **Anything without a click:** terminal commands, scripts, network requests, browser automation.
+- **Forged input,** made to look like it comes from a real mouse, and probably virtual mouse and keyboard drivers.
+- **Labels that don’t say what they do.** It goes by the words on a button, so “Go” gets through.
+
+[The whole list](docs/limits.md) says what was tested and what wasn’t.
 
 ## Install
 
-There is no download yet. To build it, you need Xcode’s command line tools and Rust 1.101 with
-[rustup](https://rustup.rs):
+You need an Apple silicon Mac with **macOS 14** or later.
+
+1. Get [**Lapbar.dmg**](https://github.com/cloudyonthemic/lapbar/releases/latest/download/Lapbar.dmg), open it, and drag Lapbar to Applications.
+2. Open Lapbar. macOS says it can’t check the app, because it isn’t signed with an Apple Developer ID. Click **Done**, not Move to Trash.
+3. Go to **System Settings › Privacy & Security**, scroll down to the message about Lapbar, and click **Open Anyway**.
+4. Click **Open Accessibility settings** in Lapbar, and switch on **Lapbar**.
+
+[The steps in full](docs/install.md), with how to check the download.
+
+### Build it yourself
+
+You need Xcode’s command line tools and [rustup](https://rustup.rs).
 
 ```sh
-./build.sh
-open build/Lapbar.app
-```
-
-Then switch on Lapbar in System Settings, under Privacy & Security, Accessibility. It’s signed ad hoc,
-so after each new build you have to remove it from that list and add it again.
-
-## Two ways in
-
-**Around any agent.** Nothing to set up. Lapbar catches simulated mouse and keyboard events from any
-program, and a program shows up under *Agents* the first time it makes one. Set your own tools, such as
-a text expander, to *Trust*.
-
-**As the agent’s hands.** Better, where the agent allows it. Connect it to Lapbar with MCP, and don’t
-give it Accessibility permission. Then it can press buttons through Lapbar or not at all:
-
-```sh
-claude mcp add lapbar -- "$PWD/build/Lapbar.app/Contents/MacOS/lapbar" mcp
-```
-
-Lapbar has to be open. The agent gets four tools: `list_apps`, `read_app`, `press` and `set_text`.
-
-## How it works
-
-`crates/core` decides, and has no UI or macOS code: the words that sound risky, the rules, the gate that
-holds the pieces of a click together, and the timeline. `crates/app` connects that to macOS.
-
-Two event taps see every simulated event, take it out of the stream, and hand it to a worker. That asks
-Accessibility what is under the pointer, and passes it on, holds it, or drops it. When you say yes, it
-looks again: if the button now says something else, the click isn’t made.
-
-Only a real click can answer a question. One that a program simulates doesn’t count.
-
-## Test
-
-```sh
-cargo test          # the rules, without touching anything
+./build.sh          # build/Lapbar.app
+cargo test          # the rules
 ./testing/run.sh    # the real app, a dummy shop, and a fake agent that tries every way in
 ```
 
-The second needs Accessibility permission for your terminal. For a few checks it moves the pointer, but
-only while nobody is using the Mac, and it only ever clicks in its own window.
+[More about building and testing](docs/build.md)
 
-Your data is in `~/Library/Application Support/Lapbar`: `rules.json` and `timeline.jsonl`.
+## Where it stands
 
-MIT licensed.
+Version 0.1 is new. It holds the clicks of a made-up agent in a made-up shop, in 56 automatic checks on macOS 27. It hasn’t been tried yet with real agents, in Chrome or Electron apps, on older versions of macOS, or with several displays.
+
+[Tell us](https://github.com/cloudyonthemic/lapbar/issues) how it does with yours.
+
+## Licence
+
+[MIT](LICENSE)

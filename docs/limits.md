@@ -13,7 +13,7 @@ gets past it, and how sure we are.
 | **AppleScript that commands an app** (“tell Mail to send…”) | **no** | not tested; there is no input to hold |
 | Shell commands, files, network requests, browser automation (CDP) | **no** | out of scope |
 | A virtual keyboard or mouse driver, such as Skypro uses | **no** | not tested; made to look like hardware |
-| An event forged to look like yours | **no** | tested, see `experiments/input-routes` |
+| An event forged to look like yours | **no** | tested, see [the experiment](experiments/input-routes/README.md) |
 
 ## Accessibility actions are the big one
 
@@ -23,7 +23,7 @@ another. An event tap doesn’t see it, and we know of no public way to hold it.
 
 What does work is not letting the agent do it. Only programs with Accessibility permission can press
 buttons in other apps. If the agent doesn’t have it and uses Lapbar’s gateway, Lapbar does the
-pressing, and there is nothing else to use.
+pressing, and there is nothing else to use. [Connect an agent](connect.md) says how.
 
 Mind where the agent runs. Programs in a terminal or an editor use the permission of *that* app. If
 your terminal has Accessibility permission, so does every agent in it.
@@ -50,6 +50,7 @@ through.
 
 ## Other things to know
 
+- A program that goes out of its way to forge a hardware click could answer Lapbar’s questions too.
 - If Lapbar quits or crashes, input goes through as if it weren’t there.
 - Anything that runs as you can quit Lapbar, or change its rules file.
 - The stop key pauses the processes that have simulated input in the last ten minutes. It doesn’t

@@ -9,7 +9,6 @@ mod mac;
 mod mcp;
 mod ui;
 
-/// A working name.
 pub const NAME: &str = "Lapbar";
 
 fn main() {
