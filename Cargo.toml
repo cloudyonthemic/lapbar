@@ -1,0 +1,26 @@
+[workspace]
+members = ["crates/core", "crates/app"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+
+# What the app bundle ships with: slower to build, smaller to download.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1

@@ -1,0 +1,8 @@
+[package]
+name = "seatbelt"
+description = "Holds an AI agent's risky clicks on your Mac until you say yes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true

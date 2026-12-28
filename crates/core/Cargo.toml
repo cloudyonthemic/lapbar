@@ -1,0 +1,12 @@
+[package]
+name = "seatbelt-core"
+description = "What an agent may do: rules, risky words, the gate that holds input, and the timeline. No UI or macOS code."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
