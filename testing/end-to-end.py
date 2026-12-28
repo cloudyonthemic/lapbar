@@ -1,0 +1,188 @@
+"""Runs the real app against a test shop and a fake agent, and checks what got through.
+
+    ./testing/run.sh
+
+Needs Accessibility for the terminal. Uses its own data folder, and answers questions by itself: that
+only works in a build with the `self-answering` feature.
+"""
+import json, os, re, shutil, signal, subprocess, sys, tempfile, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP = f"{ROOT}/target/debug/seatbelt"
+TOOLS = f"{ROOT}/build/testing"
+failures = []
+skipped = []
+
+
+class Run:
+    def __init__(self, answers="", rules=None):
+        self.answers, self.rules = answers, rules
+
+    def __enter__(self):
+        self.data = tempfile.mkdtemp(prefix="seatbelt-test-")
+        if self.rules is not None:
+            with open(f"{self.data}/rules.json", "w") as f:
+                f.write(self.rules if isinstance(self.rules, str) else json.dumps(self.rules))
+        self.log = f"{self.data}/shop.log"
+        self.shop = subprocess.Popen([f"{TOOLS}/shop"], stdout=open(self.log, "w"), stdin=subprocess.PIPE)
+        ready = self.wait(lambda: re.search(r"READY pid=(\d+) (.*)", self.said()))
+        self.pid = ready[1]
+        self.at = {k: v.split(",") for k, v in (x.split("=") for x in ready[2].split())}
+        env = {**os.environ, "SEATBELT_DATA_DIR": self.data, "SEATBELT_TEST_ANSWERS": self.answers}
+        self.app = subprocess.Popen([APP], env=env, stderr=open(f"{self.data}/app.log", "w"))
+        self.wait(lambda: os.path.exists(f"{self.data}/gateway.sock"))
+        time.sleep(1.2)
+        return self
+
+    def __exit__(self, *_):
+        self.app.terminate()
+        self.shop.kill()
+        self.app.wait()
+        shutil.rmtree(self.data)
+
+    def wait(self, ready, seconds=8):
+        end = time.time() + seconds
+        while time.time() < end:
+            if result := ready():
+                return result
+            time.sleep(0.05)
+        raise SystemExit("timed out: " + open(f"{self.data}/app.log").read() if os.path.exists(f"{self.data}/app.log") else "timed out")
+
+    def said(self):
+        return open(self.log).read()
+
+    def agent(self, how, spot, *more, wait=True):
+        command = [f"{TOOLS}/fake-agent", how, self.pid, *self.at[spot], *map(str, more)]
+        if not wait:
+            return subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
+        out = subprocess.run(command, capture_output=True, text=True).stdout
+        time.sleep(0.5)
+        return out
+
+    def timeline(self):
+        try:
+            return [json.loads(line) for line in open(f"{self.data}/timeline.jsonl")]
+        except FileNotFoundError:
+            return []
+
+
+def check(name, ok, detail=""):
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"   {detail}"), flush=True)
+    if not ok:
+        failures.append(name)
+
+
+def outcomes(run):
+    return [(e["what"], e["outcome"]) for e in run.timeline()]
+
+
+PAY = "clicked “Pay $49.00”"
+SHOP = f"{TOOLS}/shop"
+
+for how in ["pid", "skylight", "hid"]:
+    with Run("yes,no") as run:
+        out = run.agent(how, "pay")
+        if "SKIPPED" in out:
+            skipped.append(f"{how}: {out.strip()}")
+            print("skip  " + skipped[-1])
+            continue
+        check(f"{how}: a risky click is held", "PRESSED" not in run.said(), run.said())
+        time.sleep(1.2)
+        check(f"{how}: and goes on after a yes", run.said().count("PRESSED pay") == 1, run.said())
+        run.agent(how, "pay")
+        time.sleep(1.2)
+        check(f"{how}: but not after a no", run.said().count("PRESSED pay") == 1, run.said())
+        check(f"{how}: both are in the timeline", outcomes(run) == [(PAY, "allowed"), (PAY, "refused")], outcomes(run))
+
+with Run() as run:
+    for _ in range(5):
+        run.agent("pid", "search")
+    check("harmless clicks go through", run.said().count("PRESSED search") == 5, run.said())
+    run.agent("pid", "field")
+    run.agent("type", "field")
+    check("typing goes through, in order", run.said().count("KEY 0") == 8, run.said())
+    time.sleep(3.5)
+    typed = [e for e in run.timeline() if e["what"] == "typed"]
+    check("typing is one entry, without the text", len(typed) == 1 and typed[0]["count"] == 8, typed)
+    run.agent("pid", "mystery")
+    time.sleep(1)
+    check("what can't be read is held", "PRESSED mystery" not in run.said(), run.said())
+
+with Run("wait") as run:
+    run.agent("pid", "delete")
+    run.agent("pid", "search")
+    run.agent("pid", "search")
+    check("nothing else goes through while a click is held", "PRESSED" not in run.said(), run.said())
+
+with Run("yes") as run:
+    run.agent("pid", "pay", wait=False)
+    time.sleep(0.4)
+    run.shop.stdin.write(b"raise\n")
+    run.shop.stdin.flush()
+    time.sleep(1.6)
+    check("a yes to $49 is not a yes to $99", "RAISED" in run.said() and "PRESSED" not in run.said(), run.said())
+    check("and the timeline says why", outcomes(run) == [(PAY, "changed")], outcomes(run))
+
+with Run(rules={"apps": {SHOP: "off"}}) as run:
+    run.agent("pid", "search")
+    run.agent("type", "field")
+    check("an app that is off limits gets nothing", "PRESSED" not in run.said() and "KEY" not in run.said(), run.said())
+    check("and it's recorded", {o for _, o in outcomes(run)} == {"blocked"}, outcomes(run))
+
+with Run(rules={"agents": {f"{TOOLS}/fake-agent": "trusted"}}) as run:
+    run.agent("pid", "pay")
+    check("a trusted program is left alone", "PRESSED pay" in run.said(), run.said())
+
+with Run(rules="{ not json") as run:
+    run.agent("pid", "search")
+    check("lost rules mean asking about everything", "PRESSED" not in run.said(), run.said())
+    check("the broken file is kept", os.path.exists(f"{run.data}/rules.broken.json"))
+
+with Run("yes") as run:
+    out = run.agent("axpress", "pay")
+    check("known hole: AXPress is not seen", "PRESSED pay" in run.said() and run.timeline() == [], run.said())
+
+
+class Mcp:
+    def __init__(self, run):
+        env = {**os.environ, "SEATBELT_DATA_DIR": run.data}
+        self.p = subprocess.Popen([APP, "mcp"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.n = 0
+        self.ask("initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "Test agent"}})
+
+    def ask(self, method, params):
+        self.n += 1
+        self.p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params}) + "\n")
+        self.p.stdin.flush()
+        return json.loads(self.p.stdout.readline())["result"]
+
+    def call(self, tool, **arguments):
+        result = self.ask("tools/call", {"name": tool, "arguments": arguments})
+        return result["content"][0]["text"], result["isError"]
+
+
+# The gateway only lists apps that are in the Dock, so the shop is found by asking for itself.
+with Run("yes,no") as run:
+    mcp = Mcp(run)
+    apps, error = mcp.call("list_apps")
+    check("gateway: lists apps", not error and "[" in apps, apps)
+    text, error = mcp.call("read_app", app=SHOP)
+    check("gateway: reads an app", not error and '"Pay $49.00"' in text, text)
+    find = lambda label: re.search(rf'(e\d+) \w+ "{re.escape(label)}', text)[1]
+    if not error:
+        said, error = mcp.call("press", element=find("Search"))
+        check("gateway: presses a harmless button", not error and "PRESSED search" in run.said(), said)
+        said, error = mcp.call("press", element=find("Pay"))
+        check("gateway: presses a risky one after a yes", not error and "PRESSED pay" in run.said(), said)
+        said, error = mcp.call("press", element=find("Delete account"))
+        check("gateway: not after a no", error and "refused" in said and "PRESSED delete" not in run.said(), said)
+        said, error = mcp.call("press", element="e9999")
+        check("gateway: says so if there's no such element", error, said)
+    check("gateway: is in the timeline", ("pressed “Pay $49.00”", "allowed") in outcomes(run), outcomes(run))
+    mcp.p.kill()
+
+print()
+for what in skipped:
+    print("Skipped:", what)
+print(f"{len(failures)} failed" if failures else "All passed")
+sys.exit(bool(failures))

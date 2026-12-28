@@ -395,10 +395,7 @@ mod tests {
         assert_eq!(key("com.apple.MobileSMS", shift, area()), Verdict::Pass);
         assert!(asks(&key("web", ENTER_KEY, element("AXTextArea", "Message Sara"))));
         assert!(asks(&key("web", Key { command: true, ..ENTER_KEY }, area())));
-        assert_eq!(
-            key("com.apple.Terminal", ENTER_KEY, area()),
-            Verdict::Ask(Reason::RunsCommand)
-        );
+        assert_eq!(key("com.apple.Terminal", ENTER_KEY, area()), Verdict::Ask(Reason::RunsCommand));
         // Text that brings its own line break.
         let pasted = Key { has_newline: true, ..Key::default() };
         assert_eq!(key("com.apple.Terminal", pasted, area()), Verdict::Ask(Reason::RunsCommand));

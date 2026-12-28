@@ -39,6 +39,10 @@ pub struct Rules {
     pub apps: BTreeMap<String, AppRule>,
     /// By the identifier the app gives an agent, which is mostly the path of its program.
     pub agents: BTreeMap<String, AgentRule>,
+    /// The file couldn't be read. Until it's sorted out, there are questions about everything,
+    /// because one of the lost rules may have said that an app is off limits.
+    #[serde(skip)]
+    pub are_lost: bool,
 }
 
 /// Apps that hold the keys to everything else are asked about from the start.
@@ -85,7 +89,8 @@ pub(crate) fn is_messenger(app: &str) -> bool {
 
 impl Rules {
     pub fn app(&self, id: &str) -> AppRule {
-        let first = if ASK_FIRST.contains(&id) { AppRule::Ask } else { AppRule::default() };
+        let asks = self.are_lost || ASK_FIRST.contains(&id);
+        let first = if asks { AppRule::Ask } else { AppRule::default() };
         self.apps.get(id).copied().unwrap_or(first)
     }
 
@@ -128,6 +133,12 @@ mod tests {
         assert!(Rules::parse("{\"apps\": {\"com.apple.mail\": \"of\"}}").is_err());
         assert!(Rules::parse("").is_err());
         assert_eq!(Rules::parse("{}"), Ok(Rules::default()));
+    }
+
+    #[test]
+    fn asks_about_everything_when_rules_are_lost() {
+        let rules = Rules { are_lost: true, ..Rules::default() };
+        assert_eq!(rules.app("com.apple.TextEdit"), AppRule::Ask);
     }
 
     #[test]

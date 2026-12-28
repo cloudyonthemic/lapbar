@@ -16,8 +16,14 @@ window. "Seen" is how many of the events each kind of tap saw while only looking
 | **setting `AXValue`** | 1 | 0 | 0 | 0 | **0 of 1** |
 
 - **Whose is it?** Every simulated event had the sender's process ID in
-  `kCGEventSourceUnixProcessID`. Writing 0 into that field before posting changed nothing: the
-  window server puts the real one back. Real mouse and trackpad events had process 0 and user 0.
+  `kCGEventSourceUnixProcessID`. Writing 0 into that field of a new event changed nothing: macOS puts
+  the real one back. Real mouse and trackpad events had process 0 and user 0.
+- **It can be forged, though** (`forge.swift`). If a program catches an event with a tap of its own,
+  copies it, and writes 0 into the *copy*, that 0 stays, and the event passes for hardware on every
+  route. Posted at the HID level it even moves macOS's counter of hardware events. This takes intent:
+  none of the ten open-source agents that were looked at does it.
+- **Replaying.** For the same reason, a caught event that is posted again still names the agent as its
+  sender. It needs a new `CGEventSource` first.
 - **Holes.** Accessibility actions are messages from one process to another, and no tap sees them.
 - **Not tested.** Input from a virtual keyboard or mouse driver. It should look like hardware, since
   that is what such a driver is for.

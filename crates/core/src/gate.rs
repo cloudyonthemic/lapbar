@@ -61,6 +61,11 @@ impl<T> Gate<T> {
         self.hold.is_some()
     }
 
+    /// What is held, by its beginning.
+    pub fn first(&self) -> Option<&T> {
+        self.hold.as_ref()?.parts.first()
+    }
+
     pub fn fate(&mut self, part: Part) -> Fate {
         if let Some(hold) = &mut self.hold {
             let is_its_own = !hold.is_whole && hold.parts.len() < MOST_PARTS;
