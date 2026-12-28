@@ -1,8 +1,8 @@
-# Seatbelt
+# Lapbar
 
-Holds an AI agent’s risky clicks on your Mac until you say yes. *(Seatbelt is a working name.)*
+Holds an AI agent’s risky clicks on your Mac until you say yes.
 
-Agents that use your computer see the screen and click for you. Seatbelt sits in between, whichever
+Agents that use your computer see the screen and click for you. Lapbar sits in between, whichever
 agent it is:
 
 - **Asks first.** A click on “Pay $49.00”, “Send” or “Delete” waits until you allow or refuse it. So
@@ -14,7 +14,7 @@ agent it is:
 It runs on your Mac only: no account, no network, no telemetry.
 
 > **It can’t catch everything.** Agents that have Accessibility permission can press buttons without
-> clicking, and Seatbelt can’t hold that from outside. Read [what it can’t stop](docs/limits.md)
+> clicking, and Lapbar can’t hold that from outside. Read [what it can’t stop](docs/limits.md)
 > before you rely on it.
 
 ## Install
@@ -24,26 +24,26 @@ There is no download yet. To build it, you need Xcode’s command line tools and
 
 ```sh
 ./build.sh
-open build/Seatbelt.app
+open build/Lapbar.app
 ```
 
-Then switch on Seatbelt in System Settings, under Privacy & Security, Accessibility. It’s signed ad hoc,
+Then switch on Lapbar in System Settings, under Privacy & Security, Accessibility. It’s signed ad hoc,
 so after each new build you have to remove it from that list and add it again.
 
 ## Two ways in
 
-**Around any agent.** Nothing to set up. Seatbelt catches simulated mouse and keyboard events from any
+**Around any agent.** Nothing to set up. Lapbar catches simulated mouse and keyboard events from any
 program, and a program shows up under *Agents* the first time it makes one. Set your own tools, such as
 a text expander, to *Trust*.
 
-**As the agent’s hands.** Better, where the agent allows it. Connect it to Seatbelt with MCP, and don’t
-give it Accessibility permission. Then it can press buttons through Seatbelt or not at all:
+**As the agent’s hands.** Better, where the agent allows it. Connect it to Lapbar with MCP, and don’t
+give it Accessibility permission. Then it can press buttons through Lapbar or not at all:
 
 ```sh
-claude mcp add seatbelt -- "$PWD/build/Seatbelt.app/Contents/MacOS/seatbelt" mcp
+claude mcp add lapbar -- "$PWD/build/Lapbar.app/Contents/MacOS/lapbar" mcp
 ```
 
-Seatbelt has to be open. The agent gets four tools: `list_apps`, `read_app`, `press` and `set_text`.
+Lapbar has to be open. The agent gets four tools: `list_apps`, `read_app`, `press` and `set_text`.
 
 ## How it works
 
@@ -66,6 +66,6 @@ cargo test          # the rules, without touching anything
 The second needs Accessibility permission for your terminal. For a few checks it moves the pointer, but
 only while nobody is using the Mac, and it only ever clicks in its own window.
 
-Your data is in `~/Library/Application Support/Seatbelt`: `rules.json` and `timeline.jsonl`.
+Your data is in `~/Library/Application Support/Lapbar`: `rules.json` and `timeline.jsonl`.
 
 MIT licensed.

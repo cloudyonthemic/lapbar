@@ -8,7 +8,7 @@ only works in a build with the `self-answering` feature.
 import json, os, re, shutil, signal, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APP = f"{ROOT}/target/debug/seatbelt"
+APP = f"{ROOT}/target/debug/lapbar"
 TOOLS = f"{ROOT}/build/testing"
 failures = []
 skipped = []
@@ -20,7 +20,7 @@ class Run:
         self.answers, self.rules, self.extra = answers, rules, extra
 
     def __enter__(self):
-        self.data = tempfile.mkdtemp(prefix="seatbelt-test-")
+        self.data = tempfile.mkdtemp(prefix="lapbar-test-")
         if self.rules is not None:
             with open(f"{self.data}/rules.json", "w") as f:
                 f.write(self.rules if isinstance(self.rules, str) else json.dumps(self.rules))
@@ -29,7 +29,7 @@ class Run:
         ready = self.wait(lambda: re.search(r"READY pid=(\d+) (.*)", self.said()))
         self.pid = ready[1]
         self.at = {k: v.split(",") for k, v in (x.split("=") for x in ready[2].split())}
-        env = {**os.environ, "SEATBELT_DATA_DIR": self.data, "SEATBELT_TEST_ANSWERS": self.answers, **self.extra}
+        env = {**os.environ, "LAPBAR_DATA_DIR": self.data, "LAPBAR_TEST_ANSWERS": self.answers, **self.extra}
         self.app = subprocess.Popen([APP], env=env, stderr=open(f"{self.data}/app.log", "w"))
         self.wait(lambda: os.path.exists(f"{self.data}/gateway.sock"))
         time.sleep(1.2)
@@ -52,12 +52,12 @@ class Run:
     def said(self):
         return open(self.log).read()
 
-    def agent(self, how, spot, *more, wait=True):
+    def agent(self, how, spot, *more, wait=True, settle=0.5):
         command = [f"{TOOLS}/fake-agent", how, self.pid, *self.at[spot], *map(str, more)]
         if not wait:
             return subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
         out = subprocess.run(command, capture_output=True, text=True).stdout
-        time.sleep(0.5)
+        time.sleep(settle)
         return out
 
     def timeline(self):
@@ -83,7 +83,8 @@ SHOP = f"{TOOLS}/shop"
 
 for how in ["pid", "skylight", "hid"]:
     with Run("yes,no") as run:
-        out = run.agent(how, "pay")
+        # The answer comes 0.7 s after the question, so look well before that.
+        out = run.agent(how, "pay", settle=0.2)
         if "SKIPPED" in out:
             skipped.append(f"{how}: {out.strip()}")
             print("skip  " + skipped[-1])
@@ -177,7 +178,7 @@ def click_allow(run, how):
 
 
 for name, rule, extra in [
-    ("control, with the check off", "trusted", {"SEATBELT_TEST_ANY_CLICK": "1"}),
+    ("control, with the check off", "trusted", {"LAPBAR_TEST_ANY_CLICK": "1"}),
     ("trusted program", "trusted", {}),
     ("guarded program", "guarded", {}),
 ]:
@@ -219,7 +220,7 @@ with Run("stop") as run:
     run.app.kill()
     run.app.wait()
     check("after a crash, the agent is still paused", "T" in state(), state())
-    env = {**os.environ, "SEATBELT_DATA_DIR": run.data}
+    env = {**os.environ, "LAPBAR_DATA_DIR": run.data}
     run.app = subprocess.Popen([APP], env=env, stderr=subprocess.DEVNULL)
     time.sleep(1.5)
     check("until the app opens again", "T" not in state(), state())
@@ -228,7 +229,7 @@ with Run("stop") as run:
 
 class Mcp:
     def __init__(self, run):
-        env = {**os.environ, "SEATBELT_DATA_DIR": run.data}
+        env = {**os.environ, "LAPBAR_DATA_DIR": run.data}
         self.p = subprocess.Popen([APP, "mcp"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         self.n = 0
         self.ask("initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "Test agent"}})

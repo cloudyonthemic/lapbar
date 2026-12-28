@@ -16,7 +16,7 @@ use crate::hub::{Hub, Status};
 use crate::mac::event::is_real_click;
 use crate::mac::menu_bar::{Choice, MenuBar};
 
-actions!(seatbelt, [Quit, Hide, CloseWindow]);
+actions!(lapbar, [Quit, Hide, CloseWindow]);
 
 /// What the windows work with.
 pub struct Ui {

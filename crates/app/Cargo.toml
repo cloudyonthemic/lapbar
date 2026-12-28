@@ -1,5 +1,5 @@
 [package]
-name = "seatbelt"
+name = "lapbar"
 description = "Holds an AI agent's risky clicks on your Mac until you say yes"
 version.workspace = true
 edition.workspace = true
@@ -23,5 +23,5 @@ objc2-application-services = "0.3"
 objc2-core-foundation = "0.3"
 objc2-core-graphics = "0.3"
 objc2-foundation = "0.3"
-seatbelt-core = { path = "../core" }
+lapbar-core = { path = "../core" }
 serde_json = "1"

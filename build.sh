@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds build/Seatbelt.app.
+# Builds build/Lapbar.app.
 #
 #   ./build.sh          as small and fast as it gets (takes a few minutes)
 #   ./build.sh quick    the same app, built faster
@@ -30,13 +30,13 @@ profile=dist
 [ "${1:-}" = quick ] && profile=release
 export MACOSX_DEPLOYMENT_TARGET=14.0
 # Keeps the builder's home folder out of the app.
-export RUSTFLAGS="--remap-path-prefix=$PWD=seatbelt --remap-path-prefix=$HOME=home"
-cargo build -p seatbelt --profile $profile
+export RUSTFLAGS="--remap-path-prefix=$PWD=lapbar --remap-path-prefix=$HOME=home"
+cargo build -p lapbar --profile $profile
 
-app=build/Seatbelt.app
+app=build/Lapbar.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "target/$profile/seatbelt" "$app/Contents/MacOS/seatbelt"
-strip -x "$app/Contents/MacOS/seatbelt" 2>/dev/null
+cp "target/$profile/lapbar" "$app/Contents/MacOS/lapbar"
+strip -x "$app/Contents/MacOS/lapbar" 2>/dev/null
 cp assets/AppIcon.icns LICENSE "$app/Contents/Resources/"
 cp assets/Info.plist "$app/Contents/Info.plist"
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)

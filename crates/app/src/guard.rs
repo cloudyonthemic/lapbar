@@ -18,14 +18,14 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use lapbar_core::{
+    AgentRule, Deed, Dialog, Element, Fate, Focus, Gate, Outcome, Part, Reason, Scene, Verdict,
+    judge,
+};
 use objc2_core_foundation::{CFMachPort, CFRetained, CFRunLoop, kCFRunLoopCommonModes};
 use objc2_core_graphics::{
     CGEvent, CGEventMask, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
     CGEventTapProxy, CGEventType,
-};
-use seatbelt_core::{
-    AgentRule, Deed, Dialog, Element, Fate, Focus, Gate, Outcome, Part, Reason, Scene, Verdict,
-    judge,
 };
 
 use crate::hub::{Act, Answer, Hub, Status};

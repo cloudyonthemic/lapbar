@@ -4,6 +4,7 @@ use std::cell::Cell;
 use std::ptr::NonNull;
 use std::time::{Duration, Instant};
 
+use lapbar_core::{Dialog, Element};
 use objc2_application_services::{
     AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions, AXUIElement, AXValue, AXValueType,
     kAXTrustedCheckOptionPrompt,
@@ -11,7 +12,6 @@ use objc2_application_services::{
 use objc2_core_foundation::{
     CFArray, CFBoolean, CFDictionary, CFRetained, CFString, CFType, CGPoint, CGSize,
 };
-use seatbelt_core::{Dialog, Element};
 
 /// Whether macOS lets this app hold input and read the screen.
 pub fn is_allowed() -> bool {

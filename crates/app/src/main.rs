@@ -1,5 +1,5 @@
 //! Holds an AI agent's risky clicks until the person says yes. What is allowed is decided in
-//! `seatbelt-core`; this is what connects that to macOS, and the windows.
+//! `lapbar-core`; this is what connects that to macOS, and the windows.
 
 mod files;
 mod gateway;
@@ -10,7 +10,7 @@ mod mcp;
 mod ui;
 
 /// A working name.
-pub const NAME: &str = "Seatbelt";
+pub const NAME: &str = "Lapbar";
 
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("mcp") {

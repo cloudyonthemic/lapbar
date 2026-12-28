@@ -8,5 +8,5 @@ mkdir -p build/testing
 for name in shop web-shop fake-agent; do
     [ "build/testing/$name" -nt "testing/$name.swift" ] || swiftc "testing/$name.swift" -o "build/testing/$name"
 done
-cargo build -p seatbelt --features self-answering
+cargo build -p lapbar --features self-answering
 exec /usr/bin/python3 testing/end-to-end.py

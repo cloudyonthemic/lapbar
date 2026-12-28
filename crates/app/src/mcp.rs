@@ -1,4 +1,4 @@
-//! `seatbelt mcp`: a Model Context Protocol server on standard input and output. It decides
+//! `lapbar mcp`: a Model Context Protocol server on standard input and output. It decides
 //! nothing. Every call goes to the running app, which does.
 
 use std::io::{self, BufRead as _, BufReader, Write as _};

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use seatbelt_core::{AgentRule, AppRule, Entry, Outcome, Reason, Rules, Timeline};
+use lapbar_core::{AgentRule, AppRule, Entry, Outcome, Reason, Rules, Timeline};
 
 use crate::NAME;
 use crate::files::Files;
@@ -300,11 +300,11 @@ impl Hub {
         self.answer_by_itself(id);
     }
 
-    /// Follows a list of answers in `SEATBELT_TEST_ANSWERS`, such as "yes,no,stop,wait".
+    /// Follows a list of answers in `LAPBAR_TEST_ANSWERS`, such as "yes,no,stop,wait".
     #[cfg(feature = "self-answering")]
     fn answer_by_itself(self: &Arc<Self>, id: u64) {
         static TAKEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let Ok(answers) = std::env::var("SEATBELT_TEST_ANSWERS") else { return };
+        let Ok(answers) = std::env::var("LAPBAR_TEST_ANSWERS") else { return };
         let taken = TAKEN.fetch_add(1, Ordering::Relaxed);
         let answer = match answers.split(',').nth(taken) {
             Some("yes") => Answer::Yes,

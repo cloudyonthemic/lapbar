@@ -1,5 +1,7 @@
 //! Simulated and real input events.
 
+use lapbar_core::gate::Held;
+use lapbar_core::{Key, Part};
 use objc2_app_kit::{NSApplication, NSEventType};
 use objc2_core_foundation::{CFRetained, CGPoint};
 use objc2_core_graphics::{
@@ -7,8 +9,6 @@ use objc2_core_graphics::{
     CGEventType,
 };
 use objc2_foundation::MainThreadMarker;
-use seatbelt_core::gate::Held;
-use seatbelt_core::{Key, Part};
 
 /// Where a tap caught an event, which is where it has to go on from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -51,7 +51,7 @@ pub fn is_stop_shortcut(event: &CGEvent) -> bool {
 pub fn is_real_click() -> bool {
     // Shows the test that a click would have counted if it weren't for the check.
     #[cfg(feature = "self-answering")]
-    if std::env::var_os("SEATBELT_TEST_ANY_CLICK").is_some() {
+    if std::env::var_os("LAPBAR_TEST_ANY_CLICK").is_some() {
         return true;
     }
     let Some(mtm) = MainThreadMarker::new() else { return false };

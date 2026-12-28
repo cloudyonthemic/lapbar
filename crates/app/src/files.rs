@@ -1,4 +1,4 @@
-//! Where rules and the timeline are kept: ~/Library/Application Support/Seatbelt, for this person
+//! Where rules and the timeline are kept: ~/Library/Application Support/Lapbar, for this person
 //! only.
 
 use std::fs::{self, DirBuilder, OpenOptions, Permissions};
@@ -6,7 +6,7 @@ use std::io::{self, Read as _, Seek as _, SeekFrom, Write as _};
 use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _, PermissionsExt as _};
 use std::path::PathBuf;
 
-use seatbelt_core::{Rules, Timeline};
+use lapbar_core::{Rules, Timeline};
 
 use crate::NAME;
 use crate::mac::process;
@@ -20,9 +20,9 @@ pub struct Files {
 }
 
 impl Files {
-    /// Makes the folder. `SEATBELT_DATA_DIR` puts it elsewhere, for tests.
+    /// Makes the folder. `LAPBAR_DATA_DIR` puts it elsewhere, for tests.
     pub fn open() -> io::Result<Files> {
-        let folder = match std::env::var_os("SEATBELT_DATA_DIR") {
+        let folder = match std::env::var_os("LAPBAR_DATA_DIR") {
             Some(folder) => folder.into(),
             None => {
                 let home = process::home().ok_or(io::ErrorKind::NotFound)?;

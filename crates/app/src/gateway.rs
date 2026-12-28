@@ -2,7 +2,7 @@
 //! press, and this app does the pressing, so there is nothing to slip past: an agent without
 //! Accessibility permission of its own has no other way to touch an app.
 //!
-//! Listens on a socket in the data folder. `seatbelt mcp` connects agents to it.
+//! Listens on a socket in the data folder. `lapbar mcp` connects agents to it.
 
 use std::collections::HashMap;
 use std::io::{self, BufRead as _, BufReader, Write as _};
@@ -15,8 +15,8 @@ use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
 use std::{fs, thread};
 
+use lapbar_core::{AppRule, Deed, Outcome, Reason, Scene, Verdict, judge};
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
-use seatbelt_core::{AppRule, Deed, Outcome, Reason, Scene, Verdict, judge};
 use serde_json::{Value, json};
 
 use crate::guard::name;
@@ -65,7 +65,7 @@ fn peer(stream: &UnixStream) -> Option<i32> {
 
 fn serve(hub: &Arc<Hub>, stream: UnixStream) -> io::Result<()> {
     let peer = peer(&stream).ok_or(io::ErrorKind::NotConnected)?;
-    // The peer is `seatbelt mcp`. What started that is the agent.
+    // The peer is `lapbar mcp`. What started that is the agent.
     let host = process::agent(process::parent(peer).filter(|pid| *pid > 1).unwrap_or(peer));
     let mut session = Session {
         hub: hub.clone(),
@@ -163,7 +163,7 @@ impl Session {
         let app = app.ok_or("There's no such app open. Use list_apps.")?;
         let is_off = self.rule(&app) == AppRule::Off
             || self.hub.with_rules(|rules| rules.agent(&self.agent.id))
-                == seatbelt_core::AgentRule::Off;
+                == lapbar_core::AgentRule::Off;
         let act = Act::new("read what’s on screen", "read what’s on screen");
         if is_off || self.hub.is_stopped() {
             let reason = if is_off { Reason::AppOff } else { Reason::Stopped };

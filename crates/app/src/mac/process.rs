@@ -3,9 +3,9 @@
 use std::ffi::{CStr, c_void};
 use std::path::Path;
 
+use lapbar_core::rules::is_part_of_macos;
 use objc2_app_kit::{NSRunningApplication, NSWorkspace};
 use objc2_foundation::NSString;
-use seatbelt_core::rules::is_part_of_macos;
 
 /// A program that simulates input.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -221,7 +221,7 @@ mod tests {
     #[test]
     fn knows_its_own_process() {
         let agent = agent(std::process::id() as i32);
-        assert!(agent.name.starts_with("seatbelt"), "{agent:?}");
+        assert!(agent.name.starts_with("lapbar"), "{agent:?}");
         assert!(agent.started > 0 && !agent.is_part_of_macos);
     }
 

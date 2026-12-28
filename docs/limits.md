@@ -1,6 +1,6 @@
 # What it can’t stop
 
-Seatbelt is for agents that mean well and make mistakes. It isn’t a security boundary. This is what
+Lapbar is for agents that mean well and make mistakes. It isn’t a security boundary. This is what
 gets past it, and how sure we are.
 
 | What an agent does | Held? | Checked how |
@@ -8,7 +8,7 @@ gets past it, and how sure we are.
 | Clicks and keys with `CGEventPost`, at any level | yes | tested |
 | Clicks and keys with `CGEventPostToPid` | yes | tested |
 | Clicks with the private `SLEventPostToPid` | yes | tested |
-| Presses and text through the gateway (`seatbelt mcp`) | yes | tested |
+| Presses and text through the gateway (`lapbar mcp`) | yes | tested |
 | **`AXPress`, `AXValue` and other Accessibility actions** | **no** | tested: nothing sees them |
 | **AppleScript that commands an app** (“tell Mail to send…”) | **no** | not tested; there is no input to hold |
 | Shell commands, files, network requests, browser automation (CDP) | **no** | out of scope |
@@ -22,7 +22,7 @@ have code that presses buttons through Accessibility. Such a press is a message 
 another. An event tap doesn’t see it, and we know of no public way to hold it.
 
 What does work is not letting the agent do it. Only programs with Accessibility permission can press
-buttons in other apps. If the agent doesn’t have it and uses Seatbelt’s gateway, Seatbelt does the
+buttons in other apps. If the agent doesn’t have it and uses Lapbar’s gateway, Lapbar does the
 pressing, and there is nothing else to use.
 
 Mind where the agent runs. Programs in a terminal or an editor use the permission of *that* app. If
@@ -38,7 +38,7 @@ knows words in English and Arabic, and a few in French, Spanish, German, Portugu
 - The app takes longer than 1.5 seconds to answer: it **asks** about a click or Return, and lets other
   typing through.
 - Something without a name that the app doesn’t describe as pressable, such as the background of a
-  page: it goes **through**. If a page is wrong about that, so is Seatbelt.
+  page: it goes **through**. If a page is wrong about that, so is Lapbar.
 - A label that is readable but doesn’t sound risky (“Go”, “➤ Let’s do it”): it goes **through**.
 - Return: held in terminals, in chat apps, in message fields, with ⌘, and when it would press a risky
   button. Otherwise it goes through, and on some pages that submits a form.
@@ -50,10 +50,10 @@ through.
 
 ## Other things to know
 
-- If Seatbelt quits or crashes, input goes through as if it weren’t there.
-- Anything that runs as you can quit Seatbelt, or change its rules file.
+- If Lapbar quits or crashes, input goes through as if it weren’t there.
+- Anything that runs as you can quit Lapbar, or change its rules file.
 - The stop key pauses the processes that have simulated input in the last ten minutes. It doesn’t
-  pause programs you trust, parts of macOS, or whatever started Seatbelt. A press through
+  pause programs you trust, parts of macOS, or whatever started Lapbar. A press through
   Accessibility that has already been sent can’t be called back.
 - While a click is held, everything else that agent clicks or types is dropped, not queued.
 - There is no undo for files. Airbag and agent-fuse are made for that; we haven’t tried them.

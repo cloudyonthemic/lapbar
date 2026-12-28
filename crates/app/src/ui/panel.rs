@@ -9,7 +9,7 @@ use gpui::{
     WindowBackgroundAppearance, WindowBounds, WindowHandle, WindowKind, WindowOptions, div, point,
     px, size,
 };
-use seatbelt_core::Reason;
+use lapbar_core::Reason;
 
 use super::look::{Kind, Look};
 use super::{go_on, hub};

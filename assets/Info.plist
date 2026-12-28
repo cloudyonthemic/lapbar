@@ -2,10 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>io.github.cloudyonthemic.seatbelt</string>
-    <key>CFBundleName</key><string>Seatbelt</string>
-    <key>CFBundleDisplayName</key><string>Seatbelt</string>
-    <key>CFBundleExecutable</key><string>seatbelt</string>
+    <key>CFBundleIdentifier</key><string>io.github.cloudyonthemic.lapbar</string>
+    <key>CFBundleName</key><string>Lapbar</string>
+    <key>CFBundleDisplayName</key><string>Lapbar</string>
+    <key>CFBundleExecutable</key><string>lapbar</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <!-- build.sh fills in the version from Cargo.toml. -->

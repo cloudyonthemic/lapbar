@@ -8,7 +8,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, TitlebarOptions, Window, WindowBounds,
     WindowHandle, WindowOptions, div, point, px, size,
 };
-use seatbelt_core::{AgentRule, AppRule, Entry, Outcome};
+use lapbar_core::{AgentRule, AppRule, Entry, Outcome};
 
 use super::look::{Kind, Look};
 use super::{CloseWindow, go_on, hub, panel, stop};
@@ -67,7 +67,7 @@ pub fn show(cx: &mut App) {
     };
     let mut page = Page::Timeline;
     // macOS doesn't draw windows that are covered, so pictures of a page need it on top.
-    if is_test && let Ok(shown) = std::env::var("SEATBELT_TEST_PAGE") {
+    if is_test && let Ok(shown) = std::env::var("LAPBAR_TEST_PAGE") {
         options.kind = gpui::WindowKind::PopUp;
         page = match shown.as_str() {
             "apps" => Page::Apps,
@@ -497,7 +497,7 @@ fn limits(look: Look) -> AnyElement {
         .flex()
         .flex_col()
         .max_w(px(640.0))
-        .child(title("A seatbelt, not a wall"))
+        .child(title("A lap bar, not a wall"))
         .child(div().text_color(look.dim).pb(px(6.0)).child(
             "It holds what agents click and type with simulated mouse and keyboard events. This is \
              what gets past it.",

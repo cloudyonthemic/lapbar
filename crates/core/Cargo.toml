@@ -1,5 +1,5 @@
 [package]
-name = "seatbelt-core"
+name = "lapbar-core"
 description = "What an agent may do: rules, risky words, the gate that holds input, and the timeline. No UI or macOS code."
 version.workspace = true
 edition.workspace = true

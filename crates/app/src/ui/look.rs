@@ -4,7 +4,7 @@ use gpui::{
     Div, ElementId, Hsla, InteractiveElement as _, ParentElement as _, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled as _, Window, WindowAppearance, div, px, rgb,
 };
-use seatbelt_core::Outcome;
+use lapbar_core::Outcome;
 
 #[derive(Clone, Copy)]
 pub struct Look {
