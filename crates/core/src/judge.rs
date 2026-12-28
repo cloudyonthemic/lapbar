@@ -99,7 +99,7 @@ impl Reason {
     pub fn sentence(&self) -> String {
         match self {
             Reason::Stopped => "All agents are stopped.".into(),
-            Reason::OwnApp => "Agents can't touch this app.".into(),
+            Reason::OwnApp => "Agents can’t touch this app.".into(),
             Reason::AgentOff => "You blocked this agent.".into(),
             Reason::AppOff => "This app is off limits.".into(),
             Reason::AppAsks => "You want to be asked about everything in this app.".into(),
@@ -107,10 +107,10 @@ impl Reason {
             Reason::Question(risk, word) => {
                 format!("The dialog mentions “{word}”, so this {}.", risk.phrase())
             }
-            Reason::Price => "There's a price on it, so it could spend money.".into(),
-            Reason::Unreadable => "This app doesn't say what's there, so look for yourself.".into(),
-            Reason::Nameless => "It's a button without a name, so look for yourself.".into(),
-            Reason::RunsCommand => "Return runs the command that's typed there.".into(),
+            Reason::Price => "There’s a price on it, so it could spend money.".into(),
+            Reason::Unreadable => "This app doesn’t say what’s there, so look for yourself.".into(),
+            Reason::Nameless => "It’s a button without a name, so look for yourself.".into(),
+            Reason::RunsCommand => "Return runs the command that’s typed there.".into(),
             Reason::SendsMessage => "Return sends the message.".into(),
             Reason::Shortcut(risk) => format!("This shortcut {}.", risk.phrase()),
             Reason::Password => "It fills in a password field.".into(),

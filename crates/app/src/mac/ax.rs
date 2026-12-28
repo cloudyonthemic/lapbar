@@ -1,6 +1,8 @@
 //! What is on screen, as apps describe it to accessibility tools.
 
+use std::cell::Cell;
 use std::ptr::NonNull;
+use std::time::{Duration, Instant};
 
 use objc2_application_services::{
     AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions, AXUIElement, AXValue, AXValueType,
@@ -29,6 +31,37 @@ pub fn ask_permission() {
 
 /// How long an app may take to answer before it counts as not answering.
 const PATIENCE: f32 = 0.35;
+
+thread_local! {
+    static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) };
+    static IS_LATE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs something that reads the screen, for no longer than about `time`. After that, everything it
+/// still wants to know comes back empty. Also tells whether it was complete.
+pub fn within<T>(time: Duration, look: impl FnOnce() -> T) -> (T, bool) {
+    DEADLINE.set(Some(Instant::now() + time));
+    IS_LATE.set(false);
+    let result = look();
+    DEADLINE.set(None);
+    (result, !IS_LATE.get())
+}
+
+fn is_late() -> bool {
+    let is_late = DEADLINE.get().is_some_and(|deadline| Instant::now() > deadline);
+    if is_late {
+        IS_LATE.set(true);
+    }
+    is_late
+}
+
+/// One app that hangs would otherwise cost this much for every question.
+fn note_timeout(error: AXError) {
+    if error == AXError::CannotComplete && DEADLINE.get().is_some() {
+        DEADLINE.set(Some(Instant::now()));
+        IS_LATE.set(true);
+    }
+}
 
 pub fn set_up() {
     // SAFETY: on the system-wide element, this sets the default for all others.
@@ -91,12 +124,16 @@ impl Node {
     }
 
     fn get(&self, name: &'static str) -> Option<CFRetained<CFType>> {
+        if is_late() {
+            return None;
+        }
         let mut value = std::ptr::null();
         // SAFETY: on success, `value` is ours to release.
         unsafe {
             let name = CFString::from_static_str(name);
             let error = self.0.copy_attribute_value(&name, NonNull::from(&mut value));
             if error != AXError::Success {
+                note_timeout(error);
                 return None;
             }
             NonNull::new(value.cast_mut()).map(|value| CFRetained::from_raw(value))
@@ -131,6 +168,9 @@ impl Node {
     }
 
     fn can_press(&self) -> bool {
+        if is_late() {
+            return false;
+        }
         let mut names = std::ptr::null();
         // SAFETY: on success, `names` is an array of strings that is ours to release.
         unsafe {
@@ -216,9 +256,15 @@ impl Node {
             title.string("AXValue").or_else(|| title.string("AXTitle"))
         };
         let text = || (role == "AXStaticText").then(|| self.string("AXValue")).flatten();
+        // On web pages, a plain box with a word in it is often a button.
+        let word = || {
+            let text = (role == "AXGroup").then(|| self.text(4))?;
+            Some(text).filter(|text| (1..=4).contains(&text.split_whitespace().count()))
+        };
         self.string("AXTitle")
             .or_else(|| self.string("AXDescription"))
             .or_else(text)
+            .or_else(word)
             .or_else(from_other)
             .or_else(|| self.string("AXPlaceholderValue"))
             .or_else(|| BUTTONS.contains(&role).then(|| self.text(12)).filter(|s| !s.is_empty()))

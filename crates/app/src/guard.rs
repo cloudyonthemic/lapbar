@@ -28,7 +28,7 @@ use seatbelt_core::{
     judge,
 };
 
-use crate::hub::{Answer, Hub, Status};
+use crate::hub::{Act, Answer, Hub, Status};
 use crate::mac::ax::{self, Node};
 use crate::mac::event::{self, Event, Place};
 use crate::mac::process::{self, Agent, Target};
@@ -251,7 +251,7 @@ struct Sight {
 
 struct Held {
     app: Target,
-    did: String,
+    act: Act,
     reason: Reason,
     since: Instant,
     sight: Sight,
@@ -285,8 +285,7 @@ struct Look {
     app: Target,
     deed: Deed,
     dialog: Option<Dialog>,
-    wants: String,
-    did: String,
+    act: Act,
 }
 
 impl Worker {
@@ -350,7 +349,7 @@ impl Worker {
             Verdict::Pass => None,
             Verdict::Refuse(reason) => {
                 desk.gate.refuse(part);
-                self.hub.record(&agent, &look.app, look.did, Outcome::Blocked, Some(reason), None);
+                self.hub.record(&agent, &look.app, &look.act, Outcome::Blocked, Some(reason), None);
                 return;
             }
             Verdict::Ask(Reason::AppAsks) if is_typing && desk.may_type_on(&look.app.id) => None,
@@ -360,7 +359,7 @@ impl Worker {
             // Stopping has the last word.
             if !self.hub.is_stopped() {
                 event.send(place);
-                self.hub.record(&agent, &look.app, look.did, Outcome::Passed, None, None);
+                self.hub.record(&agent, &look.app, &look.act, Outcome::Passed, None, None);
             }
             return;
         };
@@ -372,13 +371,13 @@ impl Worker {
         let reply = move |answer| _ = send.send(Message::Answer(id, answer));
         let held = Held {
             app: look.app.clone(),
-            did: look.did,
+            act: look.act.clone(),
             reason: reason.clone(),
             since: Instant::now(),
             sight,
         };
         desk.held = Some(held);
-        self.hub.ask(&agent, &look.app, look.wants, reason, at, reply);
+        self.hub.ask(&agent, &look.app, look.act.wants, reason, at, reply);
     }
 
     fn answer(&mut self, id: &str, answer: Answer) {
@@ -412,10 +411,10 @@ impl Worker {
             event.send(*place);
         }
         let waited = Some(held.since.elapsed());
-        self.hub.record(&agent, &held.app, held.did, outcome, Some(held.reason), waited);
+        self.hub.record(&agent, &held.app, &held.act, outcome, Some(held.reason), waited);
         if dropped > 0 {
-            let what = format!("went on without waiting ({dropped} inputs dropped)");
-            self.hub.record(&agent, &held.app, what, Outcome::Blocked, None, None);
+            let act = Act::new(format!("go on without waiting ({dropped} inputs dropped)"), "");
+            self.hub.record(&agent, &held.app, &act, Outcome::Blocked, None, None);
         }
     }
 
@@ -444,8 +443,24 @@ impl Look {
     }
 }
 
-/// Finds out what an event would do.
+/// How long looking at one event may take, over all the questions that are put to the app.
+const LONGEST_LOOK: Duration = Duration::from_millis(1500);
+
+/// Finds out what an event would do. If the app is too slow to tell, that counts as not knowing.
 fn look_at(event: &Event, place: Place, described: &mut HashSet<i32>) -> Look {
+    let (mut look, is_complete) =
+        ax::within(LONGEST_LOOK, || look_closely(event, place, described));
+    if !is_complete {
+        look.deed = match look.deed {
+            Deed::Click(_) => Deed::Click(None),
+            Deed::Key(key, _) => Deed::Key(key, Focus::Unknown),
+            other => other,
+        };
+    }
+    look
+}
+
+fn look_closely(event: &Event, place: Place, described: &mut HashSet<i32>) -> Look {
     let kind = event.kind();
     if kind == CGEventType::KeyDown {
         let app = process::target(event.goes_to());
@@ -458,12 +473,16 @@ fn look_at(event: &Event, place: Place, described: &mut HashSet<i32>) -> Look {
             focus.clone().or_else(window).and_then(|node| node.dialog())
         });
         let did = event.key_name();
-        let wants = did.replacen("typed", "type", 1).replacen("pressed", "press", 1);
+        let act = Act::new(did.replacen("typed", "type", 1).replacen("pressed", "press", 1), did);
         let focus = focus.map_or(Focus::Unknown, |node| Focus::Element(node.describe()));
-        return Look { app, deed: Deed::Key(key, focus), dialog: dialog.flatten(), wants, did };
+        return Look { app, deed: Deed::Key(key, focus), dialog: dialog.flatten(), act };
     }
     let only_in = (place == Place::Process).then(|| event.goes_to());
-    let mut node = Node::at(event.point(), only_in);
+    // Web views don't answer the first question they are ever asked, only wake up from it.
+    let mut node = Node::at(event.point(), only_in).or_else(|| {
+        thread::sleep(Duration::from_millis(80));
+        Node::at(event.point(), only_in)
+    });
     let pid = node.as_ref().and_then(Node::pid).or(only_in);
     // Apps that don't describe themselves may do so if asked.
     let is_vague = |node: &Option<Node>| {
@@ -483,19 +502,18 @@ fn look_at(event: &Event, place: Place, described: &mut HashSet<i32>) -> Look {
         pid: 0,
     });
     if kind == CGEventType::ScrollWheel {
-        let (wants, did) = ("scroll".into(), "scrolled".into());
-        return Look { app, deed: Deed::Scroll, dialog: None, wants, did };
+        return Look { app, deed: Deed::Scroll, dialog: None, act: Act::new("scroll", "scrolled") };
     }
     let node = node.map(Node::meant);
     let element = node.as_ref().map(Node::describe);
     let on = name(element.as_ref());
     if kind != CGEventType::LeftMouseDown {
-        let (wants, did) = (format!("right-click {on}"), format!("right-clicked {on}"));
-        return Look { app, deed: Deed::OtherClick, dialog: None, wants, did };
+        let act = Act::new(format!("right-click {on}"), format!("right-clicked {on}"));
+        return Look { app, deed: Deed::OtherClick, dialog: None, act };
     }
     let dialog = node.and_then(|node| node.dialog());
-    let (wants, did) = (format!("click {on}"), format!("clicked {on}"));
-    Look { app, deed: Deed::Click(element), dialog, wants, did }
+    let act = Act::new(format!("click {on}"), format!("clicked {on}"));
+    Look { app, deed: Deed::Click(element), dialog, act }
 }
 
 /// What something is called in a sentence.
@@ -508,7 +526,10 @@ pub fn name(element: Option<&Element>) -> String {
         "AXTextField" | "AXTextArea" | "AXComboBox" | "AXSearchField" => "a text field",
         "AXCheckBox" => "a checkbox",
         "AXImage" => "a picture",
-        "AXWindow" | "AXCanvas" | "" => "somewhere in the window",
+        // The label is the window's title then, which says nothing about the spot.
+        "AXWindow" | "AXCanvas" | "AXApplication" | "AXUnknown" | "" => {
+            return "somewhere in the window".into();
+        }
         _ => "something",
     };
     // What is in a field may be private. Its name is enough.

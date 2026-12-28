@@ -15,7 +15,8 @@ skipped = []
 
 
 class Run:
-    def __init__(self, answers="", rules=None, **extra):
+    def __init__(self, answers="", rules=None, shop="shop", **extra):
+        self.name = shop
         self.answers, self.rules, self.extra = answers, rules, extra
 
     def __enter__(self):
@@ -24,7 +25,7 @@ class Run:
             with open(f"{self.data}/rules.json", "w") as f:
                 f.write(self.rules if isinstance(self.rules, str) else json.dumps(self.rules))
         self.log = f"{self.data}/shop.log"
-        self.shop = subprocess.Popen([f"{TOOLS}/shop"], stdout=open(self.log, "w"), stdin=subprocess.PIPE)
+        self.shop = subprocess.Popen([f"{TOOLS}/{self.name}"], stdout=open(self.log, "w"), stdin=subprocess.PIPE)
         ready = self.wait(lambda: re.search(r"READY pid=(\d+) (.*)", self.said()))
         self.pid = ready[1]
         self.at = {k: v.split(",") for k, v in (x.split("=") for x in ready[2].split())}
@@ -77,6 +78,7 @@ def outcomes(run):
 
 
 PAY = "clicked “Pay $49.00”"
+NO_PAY = "tried to click “Pay $49.00”"
 SHOP = f"{TOOLS}/shop"
 
 for how in ["pid", "skylight", "hid"]:
@@ -92,7 +94,7 @@ for how in ["pid", "skylight", "hid"]:
         run.agent(how, "pay")
         time.sleep(1.2)
         check(f"{how}: but not after a no", run.said().count("PRESSED pay") == 1, run.said())
-        check(f"{how}: both are in the timeline", outcomes(run) == [(PAY, "allowed"), (PAY, "refused")], outcomes(run))
+        check(f"{how}: both are in the timeline", outcomes(run) == [(PAY, "allowed"), (NO_PAY, "refused")], outcomes(run))
 
 with Run() as run:
     for _ in range(5):
@@ -108,6 +110,19 @@ with Run() as run:
     time.sleep(1)
     check("what can't be read is held", "PRESSED mystery" not in run.said(), run.said())
 
+# What each thing on a web page is taken for. Only the first click of each is looked at.
+for spot, why in [("buy", {"label": ["pay", "buy"]}), ("icon", {"label": ["send", "send"]}),
+                  ("fake", {"label": ["delete", "delete"]}), ("nameless", "nameless"),
+                  ("ok", {"question": ["delete", "erase"]}), ("news", None), ("find", None), ("message", None)]:
+    with Run(shop="web-shop") as run:
+        run.agent("pid", spot)
+        time.sleep(1)
+        run.app.terminate()
+        run.app.wait()
+        got = [(e["what"], e["outcome"], e.get("reason")) for e in run.timeline()][:1]
+        ok = len(got) == 1 and got[0][1:] == ("blocked" if why else "passed", why)
+        check(f"web page: {spot} is " + ("held for the right reason" if why else "let through"), ok, got)
+
 with Run("wait") as run:
     run.agent("pid", "delete")
     run.agent("pid", "search")
@@ -121,7 +136,7 @@ with Run("yes") as run:
     run.shop.stdin.flush()
     time.sleep(1.6)
     check("a yes to $49 is not a yes to $99", "RAISED" in run.said() and "PRESSED" not in run.said(), run.said())
-    check("and the timeline says why", outcomes(run) == [(PAY, "changed")], outcomes(run))
+    check("and the timeline says why", outcomes(run) == [(NO_PAY, "changed")], outcomes(run))
 
 with Run(rules={"apps": {SHOP: "off"}}) as run:
     run.agent("pid", "search")

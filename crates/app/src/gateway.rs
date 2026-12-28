@@ -20,7 +20,7 @@ use seatbelt_core::{AppRule, Deed, Outcome, Reason, Scene, Verdict, judge};
 use serde_json::{Value, json};
 
 use crate::guard::name;
-use crate::hub::{Answer, Hub, Status};
+use crate::hub::{Act, Answer, Hub, Status};
 use crate::mac::ax::Node;
 use crate::mac::process::{self, Agent, Target};
 
@@ -164,11 +164,11 @@ impl Session {
         let is_off = self.rule(&app) == AppRule::Off
             || self.hub.with_rules(|rules| rules.agent(&self.agent.id))
                 == seatbelt_core::AgentRule::Off;
-        let did = "read what's on screen".to_owned();
+        let act = Act::new("read what’s on screen", "read what’s on screen");
         if is_off || self.hub.is_stopped() {
             let reason = if is_off { Reason::AppOff } else { Reason::Stopped };
             let sentence = reason.sentence();
-            self.hub.record(&self.agent, &app, did, Outcome::Blocked, Some(reason), None);
+            self.hub.record(&self.agent, &app, &act, Outcome::Blocked, Some(reason), None);
             return Err(sentence);
         }
         Node::ask_to_describe(app.pid);
@@ -209,7 +209,7 @@ impl Session {
             self.nodes.insert(id, node);
             lines.push(format!("e{id} {} {:?}{value}", element.role, element.label));
         }
-        self.hub.record(&self.agent, &app, did, Outcome::Passed, None, None);
+        self.hub.record(&self.agent, &app, &act, Outcome::Passed, None, None);
         Ok(match lines.is_empty() {
             true => format!("{} doesn't describe anything on screen.", app.name),
             false => lines.join("\n"),
@@ -228,23 +228,18 @@ impl Session {
             return Err("It's gone. Read the app again.".into());
         }
         let on = name(Some(&before.0));
-        let (wants, did, deed) = match &text {
+        let (act, deed) = match &text {
             None => (
-                format!("press {on}"),
-                format!("pressed {on}"),
+                Act::new(format!("press {on}"), format!("pressed {on}")),
                 Deed::Click(Some(before.0.clone())),
             ),
             Some(text) => {
-                let count = text.chars().count();
-                (
-                    format!("put {count} characters into {on}"),
-                    format!("put {count} characters into {on}"),
-                    Deed::SetText(before.0.clone()),
-                )
+                let act = format!("put {} characters into {on}", text.chars().count());
+                (Act::new(act.clone(), act), Deed::SetText(before.0.clone()))
             }
         };
         let record = |outcome, reason: Option<Reason>, held| {
-            self.hub.record(&self.agent, &app, did.clone(), outcome, reason, held);
+            self.hub.record(&self.agent, &app, &act, outcome, reason, held);
         };
         let scene = Scene {
             agent: &self.agent.id,
@@ -272,7 +267,7 @@ impl Session {
                     .frame()
                     .map(|(at, size)| (at.x + size.width / 2.0, at.y + size.height / 2.0));
                 let reply = move |answer| _ = send.send(answer);
-                self.hub.ask(&self.agent, &app, wants, reason.clone(), at, reply);
+                self.hub.ask(&self.agent, &app, act.wants.clone(), reason.clone(), at, reply);
                 let answer = answers.recv().unwrap_or(Answer::Nobody);
                 held = Some(since.elapsed());
                 if answer != Answer::Yes {

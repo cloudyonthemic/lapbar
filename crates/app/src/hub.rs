@@ -36,6 +36,25 @@ impl Answer {
     }
 }
 
+/// Something an agent does, in words.
+#[derive(Clone, Debug)]
+pub struct Act {
+    /// "click “Pay $49.00”"
+    pub wants: String,
+    /// "clicked “Pay $49.00”"
+    pub did: String,
+}
+
+impl Act {
+    pub fn new(wants: impl Into<String>, did: impl Into<String>) -> Act {
+        Act { wants: wants.into(), did: did.into() }
+    }
+
+    fn told(&self, outcome: Outcome) -> String {
+        if outcome.got_through() { self.did.clone() } else { format!("tried to {}", self.wants) }
+    }
+}
+
 type Reply = Box<dyn FnOnce(Answer) + Send>;
 
 /// Something that is held until the person answers.
@@ -44,7 +63,7 @@ pub struct Question {
     pub id: u64,
     pub agent: Agent,
     pub app: Target,
-    /// "clicked “Pay $49.00”" becomes "wants to click “Pay $49.00”" with `wants`.
+    /// "click “Pay $49.00”"
     pub wants: String,
     pub reason: Reason,
     pub since: Instant,
@@ -181,7 +200,7 @@ impl Hub {
         &self,
         agent: &Agent,
         app: &Target,
-        what: String,
+        act: &Act,
         outcome: Outcome,
         reason: Option<Reason>,
         held: Option<Duration>,
@@ -191,7 +210,7 @@ impl Hub {
             agent: agent.name.clone(),
             pid: agent.pid,
             app: app.name.clone(),
-            what,
+            what: act.told(outcome),
             outcome,
             reason,
             held_ms: held.map(|held| held.as_millis() as u64),
@@ -374,8 +393,12 @@ impl Hub {
     /// Leaves nothing paused and nothing unwritten behind.
     pub fn quit(&self) {
         let open: Vec<u64> = self.state().questions.iter().map(|question| question.id).collect();
-        for id in open {
-            self.answer(id, Answer::Stopped);
+        if !open.is_empty() {
+            for id in open {
+                self.answer(id, Answer::Stopped);
+            }
+            // Time for the others to write down what was held.
+            std::thread::sleep(Duration::from_millis(200));
         }
         self.resume();
         let mut state = self.state();

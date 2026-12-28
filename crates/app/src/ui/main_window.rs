@@ -274,7 +274,8 @@ impl MainWindow {
         hub(cx).with_rules(|rules| {
             for id in rules.apps.keys() {
                 if !apps.values().any(|(_, known)| known == id) {
-                    apps.insert(id.to_lowercase(), (id.clone(), id.clone()));
+                    let name = process::app_name(id).unwrap_or_else(|| id.clone());
+                    apps.insert(name.to_lowercase(), (name, id.clone()));
                 }
             }
         });

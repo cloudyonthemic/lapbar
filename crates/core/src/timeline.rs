@@ -35,7 +35,7 @@ impl Outcome {
             Outcome::Blocked => "Blocked",
             Outcome::Unanswered => "No answer, so refused",
             Outcome::Changed => "The screen changed, so not done",
-            Outcome::Failed => "Allowed, but it didn't work",
+            Outcome::Failed => "Allowed, but it didn’t work",
             Outcome::Note => "",
         }
     }
@@ -53,7 +53,8 @@ pub struct Entry {
     /// The process, to tell two runs of an agent apart.
     pub pid: i32,
     pub app: String,
-    /// Reads as a sentence after the agent's name: "clicked “Pay $49.00”".
+    /// Reads as a sentence after the agent's name: "clicked “Pay $49.00”", or "tried to click …" if
+    /// it didn't get through.
     pub what: String,
     pub outcome: Outcome,
     #[serde(default, skip_serializing_if = "Option::is_none")]

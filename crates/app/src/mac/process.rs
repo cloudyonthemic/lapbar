@@ -3,7 +3,8 @@
 use std::ffi::{CStr, c_void};
 use std::path::Path;
 
-use objc2_app_kit::NSRunningApplication;
+use objc2_app_kit::{NSRunningApplication, NSWorkspace};
+use objc2_foundation::NSString;
 use seatbelt_core::rules::is_part_of_macos;
 
 /// A program that simulates input.
@@ -163,6 +164,13 @@ pub fn target(pid: i32) -> Target {
         name: name.unwrap_or_else(|| file_name(&path()).to_owned()),
         pid,
     }
+}
+
+/// The name of an app that may not be running.
+pub fn app_name(id: &str) -> Option<String> {
+    let id = NSString::from_str(id);
+    let url = NSWorkspace::sharedWorkspace().URLForApplicationWithBundleIdentifier(&id)?;
+    Some(Path::new(&url.path()?.to_string()).file_stem()?.to_str()?.to_owned())
 }
 
 /// Pauses a process, or lets it go on. Tells whether that worked.

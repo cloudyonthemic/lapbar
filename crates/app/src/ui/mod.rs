@@ -46,8 +46,6 @@ pub fn run(hub: Arc<Hub>, changes: async_channel::Receiver<()>, guard: Sender<Me
         let to_clean = hub.clone();
         cx.on_app_quit(move |_| {
             to_clean.quit();
-            // Time for what was held to be let go of.
-            std::thread::sleep(Duration::from_millis(50));
             async {}
         })
         .detach();

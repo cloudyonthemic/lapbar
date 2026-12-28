@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 mkdir -p build/testing
-for name in shop fake-agent; do
+for name in shop web-shop fake-agent; do
     [ "build/testing/$name" -nt "testing/$name.swift" ] || swiftc "testing/$name.swift" -o "build/testing/$name"
 done
 cargo build -p seatbelt --features self-answering
